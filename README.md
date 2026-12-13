@@ -107,7 +107,7 @@ The background remover downloads its own model on first use. For videos, put `ff
 
 ## Licenses
 
-This repository does not yet carry a license of its own. The tools it uses have theirs:
+This repository is released under the [MIT License](LICENSE). The tools it uses have their own:
 Z-Image-Turbo (Apache 2.0), TRELLIS.2 (MIT), the TRELLIS add-on patched by `patches/` (MIT),
 DINOv3 (Meta's DINOv3 license, no military use), Blender (GPL). The add-on imports MeshLib, which
 has its own license; check it before commercial use. The crown model was generated from a sample
