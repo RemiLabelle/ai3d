@@ -1,0 +1,4 @@
+*.patch -text
+*.glb binary
+*.mp4 binary
+*.png binary

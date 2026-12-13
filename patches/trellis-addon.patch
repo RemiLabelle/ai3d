@@ -1,0 +1,64 @@
+diff --git a/trellis2_gguf/models/__init__.py b/trellis2_gguf/models/__init__.py
+index 2a74803..ba04eb0 100644
+--- a/trellis2_gguf/models/__init__.py
++++ b/trellis2_gguf/models/__init__.py
+@@ -284,12 +284,18 @@ def from_pretrained(path: str, enable_gguf: bool = False, gguf_quant: str = "Q8_
+     # ------------------------------------------------------------------ #
+ 
+     # ── Resolve local paths via model_manager (NO downloads here) ────────
+-    config_file, model_file, is_gguf = model_manager.resolve_local_path(
+-        basename,
+-        enable_gguf=enable_gguf,
+-        gguf_quant=gguf_quant,
+-        precision=precision,
+-    )
++    # Local patch: prefer an original (uncompressed) file in models/Trellis2/original.
++    _orig = os.path.join(model_manager.get_models_dir(), "original", basename)
++    if os.path.exists(_orig + ".safetensors") and os.path.exists(_orig + ".json"):
++        config_file, model_file, is_gguf = _orig + ".json", _orig + ".safetensors", False
++        print(f"[Trellis2] Using original weights: {basename}", flush=True)
++    else:
++        config_file, model_file, is_gguf = model_manager.resolve_local_path(
++            basename,
++            enable_gguf=enable_gguf,
++            gguf_quant=gguf_quant,
++            precision=precision,
++        )
+ 
+     logger.debug("Resolved: %s", os.path.basename(model_file))
+ 
+diff --git a/trellis2_gguf/utils/gguf_utils.py b/trellis2_gguf/utils/gguf_utils.py
+index 5be7118..7df6cbe 100644
+--- a/trellis2_gguf/utils/gguf_utils.py
++++ b/trellis2_gguf/utils/gguf_utils.py
+@@ -636,15 +636,27 @@ def get_orig_shape(reader, tensor_name):
+     return torch.Size(tuple(int(field.parts[part_idx][0]) for part_idx in field.data))
+ 
+ 
++# Local patch: a working Linear for when ComfyUI-GGUF is not installed.
++class _FallbackGGMLLinear(GGMLLayer, torch.nn.Linear):
++    def reset_parameters(self):
++        return None
++
++    def forward(self, x, *args, **kwargs):
++        if self.is_ggml_quantized():
++            return self.forward_ggml_cast_weights(x)
++        return self.forward_comfy_cast_weights(x, *args, **kwargs)
++
++    def forward_comfy_cast_weights(self, x, *args, **kwargs):
++        return torch.nn.functional.linear(x, self.weight, self.bias)
++
++
+ # Initialise native support — FALLBACK IS ALWAYS TRUE for conversion
+ _setup_native_gguf()
+ HAS_GGUF_OPS = True
+ 
+ if 'GGMLOps' not in globals() or GGMLOps is None:
+     class GGMLOpsFallback:
+-        class Linear(torch.nn.Module):
+-            def __init__(self, *args, **kwargs):
+-                super().__init__()
++        Linear = _FallbackGGMLLinear
+         class Conv2d(torch.nn.Module):
+             def __init__(self, *args, **kwargs):
+                 super().__init__()

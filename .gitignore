@@ -1,0 +1,24 @@
+# Publish only what is listed here; everything else (models, environments, caches) stays local.
+*
+!.gitignore
+!.gitattributes
+!README.md
+!CLAUDE.md
+!ai3d.py
+!pipeline/
+!pipeline/*.py
+!patches/
+!patches/trellis-addon.patch
+!patches/python-packages.txt
+!creatures/
+!creatures/dragon/
+!creatures/dragon/skeleton.py
+!creatures/dragon/clips.py
+!creatures/dragon/prompt.txt
+!creatures/dragon/picture_3.png
+!creatures/dragon/model.glb
+!creatures/dragon/dragon_fly.mp4
+!creatures/dragon/dragon_roar.mp4
+!creatures/crown/
+!creatures/crown/NOTES.md
+!creatures/crown/model.glb
